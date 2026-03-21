@@ -1,21 +1,15 @@
 #!/bin/bash
 set -e
 
-# Substitute PORT into nginx config
-export DOLLAR='$'
-envsubst '${PORT}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
+# Only replace $PORT, not nginx variables like $uri
+sed "s/\${PORT}/${PORT:-8080}/g" /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
 
-# Clear config cache and re-cache with runtime env vars
 php artisan config:clear
 php artisan config:cache
-
-# Run migrations
+php artisan route:cache
 php artisan migrate --force
 
-# Start PHP-FPM in background
 php-fpm -D
 
 echo "Starting nginx on port ${PORT}..."
-
-# Start Nginx in foreground
 exec nginx -g "daemon off;"
